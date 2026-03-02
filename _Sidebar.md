@@ -1,5 +1,5 @@
 ## [Home](Home)
-### [Data Dictionary](Data-Dictionary)
+### [Data Dictionary](https://github.com/pocamsenior/Bridge-Inspection-Team-Performance-Tracking/tree/main/Documentation/Data%20Dictionary)
 ### [Process Workflow](Process-Workflow)
 ### [Data Flow](Data-Flow)
 ### [Entity Relationship Diagram](Entity-Relationship-Diagram)
