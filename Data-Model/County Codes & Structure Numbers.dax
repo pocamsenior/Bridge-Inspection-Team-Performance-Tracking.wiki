@@ -1,0 +1,60 @@
+﻿DEFINE
+    VAR _rawNBI =
+        SELECTCOLUMNS (
+            rawNBI,
+            "Federal County Code", rawNBI[COUNTY_CODE_003],
+            "Structure Number (NBI)", RIGHT(rawNBI[STRUCTURE_NUMBER_008],7),
+            "Carried", Convert(TRIM(SUBSTITUTE(rawNBI[FACILITY_CARRIED_007],"'","")), TEXT),
+            "Intersected", Convert(TRIM(SUBSTITUTE(rawNBI[FEATURES_DESC_006A],"'","")), TEXT)
+        )
+        
+        VAR _rawNBI_Filtered =
+        SELECTCOLUMNS (
+            rawNBI,
+            rawNBI[STRUCTURE_NUMBER_008],
+            rawNBI[DECK_COND_058],
+            rawNBI[SUPERSTRUCTURE_COND_059],
+            rawNBI[SUBSTRUCTURE_COND_060],
+            rawNBI[CULVERT_COND_062],
+            rawNBI[DECK_WIDTH_MT_052],
+            rawNBI[BRIDGE_LEN_IND_112],
+            rawNBI[YEAR_BUILT_027],
+            rawNBI[YEAR_RECONSTRUCTED_106]
+        )
+
+        
+    VAR _rawDOT =
+        SELECTCOLUMNS (
+            rawDOT,
+            "State County Code",
+                LEFT (
+                    rawDOT[BRDG_NBR],
+                    3
+                ),
+            "County", rawDOT[COUNTY],
+            "Structure Number (DOT)", rawDOT[BRDG_NBR],  
+            "Carried", Convert(TRIM(rawDOT[F_CARRIED]), TEXT),
+            "Intersected", Convert(TRIM(rawDOT[FTR_INTRSC]), TEXT)
+        )
+    
+    TABLE _combined = NATURALINNERJOIN(_rawNBI,_rawDOT)
+
+// Random sample of combined table
+EVALUATE
+	SAMPLE(10, _combined, [County], ASC)
+	
+// NC Counties Table, random sample
+EVALUATE
+	SAMPLE(10, SELECTCOLUMNS(_combined,[Federal County Code],[State County Code],[County]), [County], ASC)
+
+// Lengths of Structure Numbers (NBI)
+EVALUATE
+SUMMARIZE(ADDCOLUMNS(SelectColumns(rawNBI,[STRUCTURE_NUMBER_008]), "length", len([STRUCTURE_NUMBER_008])),[length])
+
+// Structure Number Comparisons
+EVALUATE
+SAMPLE(10, SELECTCOLUMNS(_combined,[Structure Number (NBI)],[Structure Number (DOT)]), [Structure Number (NBI)], ASC)
+
+// Structure Numbers (with Letters)
+EVALUATE
+SAMPLE ( 10, _rawNBI_Filtered, rawNBI[STRUCTURE_NUMBER_008], ASC)

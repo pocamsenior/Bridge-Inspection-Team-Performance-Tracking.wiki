@@ -1,0 +1,138 @@
+﻿DEFINE
+    TABLE tblInfo = INFO.VIEW.COLUMNS ()
+    TABLE tblDataContext = DATATABLE ( "Context", STRING, { { "DOT" }, { "NBI" } } )
+    
+    MEASURE tblInfo[Column Counts] =
+        VAR _selectedTable = SELECTEDVALUE ( tblInfo[Table] )
+        
+        RETURN
+        	COUNTROWS ( FILTER ( tblInfo, [Table] = _selectedTable && [isHidden] <> TRUE ) )      	
+       
+    MEASURE tblInfo[Pre-Filter Column Count] =
+        VAR _selectedContext = SELECTEDVALUE ( tblDataContext[Context] )
+        
+        RETURN
+            SELECTCOLUMNS ( FILTER (_tblColumnCount,CONTAINSSTRING ( tblInfo[Table], _selectedContext ) && CONTAINSSTRING ( tblInfo[Table], "raw" )), [Total Column Count])
+            
+    MEASURE tblInfo[Post-Filter Column Count] =
+        VAR _selectedContext = SELECTEDVALUE ( tblDataContext[Context] )
+        
+        RETURN  
+        	SELECTCOLUMNS (FILTER (_tblColumnCount, CONTAINSSTRING ( tblInfo[Table], _selectedContext ) && (CONTAINSSTRING ( tblInfo[Table], "clean") && NOT(CONTAINSSTRING (tblInfo[Table], "general")))) , [Total Column Count])
+        
+        
+    VAR _tblColumnCount = SUMMARIZECOLUMNS ( tblInfo[Table], "Total Column Count", [Column Counts] )
+    
+    VAR _rawDOT_Filtered =
+        SELECTCOLUMNS (
+            rawDOT,
+            rawDOT[BRDG_NBR],
+            rawDOT[BRDG_TYP_NM],
+            rawDOT[COUNTY],
+            rawDOT[DIVISION],
+            rawDOT[F_CARRIED],
+            rawDOT[FTR_INTRSC],
+            rawDOT[SUPERSTRUC],
+            rawDOT[SUBSTRUCTU]
+        )
+        
+     VAR _cleanDOT =
+        SELECTCOLUMNS (
+            cleanDOT,
+            cleanDOT[Bridge Number] ,
+            cleanDOT[Bridge Type],
+            cleanDOT[County],
+            cleanDOT[Division],
+            cleanDOT[Feature Carried],
+            cleanDOT[Feature Intersected],
+            cleanDOT[Superstructure],
+            cleanDOT[Substructure]
+        )
+        
+        
+    VAR _rawNBI_Filtered =
+		FILTER(SELECTCOLUMNS (
+            rawNBI,
+            rawNBI[STRUCTURE_NUMBER_008],
+            rawNBI[DECK_COND_058],
+            rawNBI[SUPERSTRUCTURE_COND_059],
+            rawNBI[SUBSTRUCTURE_COND_060],
+            rawNBI[CULVERT_COND_062],
+            rawNBI[DECK_WIDTH_MT_052],
+            rawNBI[STRUCTURE_LEN_MT_049],
+            rawNBI[YEAR_BUILT_027],
+            rawNBI[YEAR_RECONSTRUCTED_106]),
+            NOT(ISERROR(CONVERT(rawNBI[STRUCTURE_NUMBER_008],INTEGER))))
+     
+     VAR _generalcleanNBI =
+		FILTER(SELECTCOLUMNS (
+            generalcleanNBI,
+            generalcleanNBI[STRUCTURE_NUMBER_008],
+            generalcleanNBI[DECK_COND_058],
+            generalcleanNBI[SUPERSTRUCTURE_COND_059],
+            generalcleanNBI[SUBSTRUCTURE_COND_060],
+            generalcleanNBI[CULVERT_COND_062],
+            generalcleanNBI[DECK_WIDTH_MT_052],
+            generalcleanNBI[STRUCTURE_LEN_MT_049],
+            generalcleanNBI[YEAR_BUILT_027],
+            generalcleanNBI[YEAR_RECONSTRUCTED_106]),
+            NOT(ISERROR(CONVERT(generalcleanNBI[STRUCTURE_NUMBER_008],INTEGER)))) 
+      
+     VAR _generalcleanNBIColumns = SELECTCOLUMNS(FILTER(tblInfo, [Table] = "generalcleanNBI" && [isHidden] <> TRUE),[Name])
+     VAR _cleanNBIColumns = SELECTCOLUMNS(FILTER(tblInfo, [Table] = "cleanNBI" && [isHidden] <> TRUE), [Name])
+     VAR _generalcleanDOTColumns = SELECTCOLUMNS(FILTER(tblInfo, [Table] = "generalcleanDOT" && [isHidden] <> TRUE),[Name])
+     VAR _cleanDOTColumns = SELECTCOLUMNS(FILTER(tblInfo, [Table] = "cleanDOT" && [isHidden] <> TRUE),[Name])
+     
+     
+     
+        
+// Column Count for Data Tables (DOT & NBI)
+EVALUATE
+ADDCOLUMNS (
+    tblDataContext,
+    "Pre-Filter Column Count", [Pre-Filter Column Count],
+    "Post-Filter Column Count", [Post-Filter Column Count]
+)
+
+// GENERAL CLEAN
+
+// Sample DOT Pre-Clean
+EVALUATE
+SAMPLE ( 10, _rawDOT_Filtered, [BRDG_NBR], ASC )
+
+// Sample DOT Post-Clean
+EVALUATE
+SAMPLE ( 10, _cleanDOT, [Bridge Number], ASC )
+
+
+// Sample NBI Pre-Clean (Structure Numbers)
+EVALUATE
+SAMPLE ( 10, _rawNBI_Filtered, [STRUCTURE_NUMBER_008], ASC)
+
+
+// Sample NBI Post-Clean
+EVALUATE
+SAMPLE ( 10, _generalcleanNBI, [STRUCTURE_NUMBER_008], ASC)
+
+// DEEP CLEAN
+
+// Sample DOT Pre-Clean (Super/Sub Switch)
+EVALUATE
+SAMPLE ( 10, SELECTCOLUMNS(_rawDOT_Filtered, rawDOT[BRDG_NBR],rawDOT[SUPERSTRUC],rawDOT[SUBSTRUCTU]), [BRDG_NBR], ASC )
+
+// Sample DOT Post-Clean (Super/Sub Switch)
+EVALUATE
+SAMPLE ( 10, SELECTCOLUMNS(cleanDOT, cleanDOT[Bridge Number], cleanDOT[Superstructure], cleanDOT[Substructure]), [Bridge Number], ASC )
+
+// COLUMN NAMES
+EVALUATE
+_generalcleanNBIColumns
+
+EVALUATE
+_cleanNBIColumns
+
+EVALUATE
+_generalcleanDOTColumns
+
+EVALUATE
+_cleanDOTColumns
